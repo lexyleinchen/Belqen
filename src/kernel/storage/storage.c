@@ -1,6 +1,7 @@
 #include "storage.h"
 #include "block.h"
 #include "vfs.h"
+#include "permissions.h"
 #include "partition/partition.h"
 #include "../interrupts/interrupts.h"
 #include "../core/log.h"
@@ -209,7 +210,7 @@ static void storage_create_directory_tree(void) {
             continue;
         }
 
-        if (!vfs_create_directory_path(directories[i])) {
+        if (!vfs_create_directory_path_default(directories[i])) {
             kernel_log("Could not create directory %s", directories[i]);
             kernel_panic("failed to create directory tree");
         }

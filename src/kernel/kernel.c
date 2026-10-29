@@ -29,6 +29,7 @@
 #include "network/dhcp/dhcp.h"
 #include "storage/storage.h"
 #include "storage/vfs.h"
+#include "storage/permissions.h"
 #include "inputs/keyboard.h"
 #include "inputs/mouse.h"
 #include "../os/os.h"
@@ -108,6 +109,10 @@ static void fd_smoke_prepare_file(void) {
     }
 
     vfs_close(&file);
+
+    if (!permission_set_if_missing(path, 1000, 1000, 0600)) {
+        kernel_panic("file descriptor smoke test could not set ficture permissions");
+    }
 }
 
 static void ring3_test(void) {

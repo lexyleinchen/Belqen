@@ -107,6 +107,9 @@ build/storage.o: src/kernel/storage/storage.c | build
 build/vfs.o: src/kernel/storage/vfs.c | build
 	$(CC) $(CFLAGS) -Isrc/kernel -c $< -o $@
 
+build/permissions.o: src/kernel/storage/permissions.c | build
+	$(CC) $(CFLAGS) -Isrc/kernel -c $< -o $@
+
 build/partition.o: src/kernel/storage/partition/partition.c | build
 	$(CC) $(CFLAGS) -Isrc/kernel -c $< -o $@
 
@@ -188,6 +191,9 @@ build/desktop.o: src/os/desktop.cpp | build
 build/taskbar.o: src/os/taskbar.cpp | build
 	$(CXX) $(CXXFLAGS) -Isrc/os -c $< -o $@
 
+build/os_keyboard.o: src/os/os_keyboard.cpp | build
+	$(CXX) $(CXXFLAGS) -Isrc/os -c $< -o $@
+
 build/os_mouse.o: src/os/os_mouse.cpp | build
 	$(CXX) $(CXXFLAGS) -Isrc/os -c $< -o $@
 
@@ -220,6 +226,7 @@ $(KERNEL): build/boot.o \
 		build/block.o \
 		build/storage.o \
 		build/vfs.o \
+		build/permissions.o \
 		build/partition.o \
 		build/filesystem.o \
 		build/fat32.o \
@@ -246,6 +253,7 @@ $(KERNEL): build/boot.o \
 		build/font.o \
 		build/desktop.o \
 		build/taskbar.o \
+		build/os_keyboard.o \
 		build/os_mouse.o \
 		$(APP_OBJECTS)
 	$(LD) $(LDFLAGS) -o $@ $^

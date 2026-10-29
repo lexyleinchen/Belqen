@@ -393,6 +393,14 @@ static const uint8_t font_square_bracket_close[5] = {
     0b11110
 };
 
+static const uint8_t font_slash[5] = {
+    0b00001,
+    0b00010,
+    0b00100,
+    0b01000,
+    0b10000
+};
+
 static const uint8_t font_unknown[5] = {
     0b11111,
     0b10001,
@@ -455,6 +463,7 @@ static const uint8_t* get_character(char character) {
         case '%': return font_percent;
         case '[': return font_square_bracket_open;
         case ']': return font_square_bracket_close;
+        case '/': return font_slash;
         default:  return font_unknown; // Return unknown character for unsupported characters
     }
 }

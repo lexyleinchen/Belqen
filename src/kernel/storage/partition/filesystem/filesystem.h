@@ -9,6 +9,14 @@
 extern "C" {
 #endif
 
+#define FILESYSTEM_PATH_MAX 128
+#define FILESYSTEM_RECORD_ERROR (-1)
+#define FILESYSTEM_RECORD_NOT_FOUND 0
+#define FILESYSTEM_RECORD_FOUND 1
+#define FILESYSTEM_KIND_NONE 0
+#define FILESYSTEM_KIND_FILE 1
+#define FILESYSTEM_KIND_DIRECTORY 2
+
 typedef enum {
     FILESYSTEM_UNKNOWN,
     FILESYSTEM_FAT32
@@ -35,6 +43,7 @@ typedef struct {
     uint64_t directory_lba;
     uint32_t directory_offset;
     uint8_t is_directory;
+    char vfs_path[FILESYSTEM_PATH_MAX];
 } FilesystemFile;
 
 typedef enum {
@@ -42,6 +51,12 @@ typedef enum {
     FILESYSTEM_SEEK_CURRENT,
     FILESYSTEM_SEEK_END
 } FilesystemSeekWhence;
+
+typedef struct {
+    uint32_t uid;
+    uint32_t gid;
+    uint16_t mode;
+} FilesystemPermissionRecord;
 
 int filesystem_mount(BlockDevice* device, Filesystem* filesystem);
 
@@ -67,9 +82,17 @@ int filesystem_close(FilesystemFile* file);
 
 int filesystem_open_path(Filesystem* filesystem, const char* path, FilesystemFile* file);
 
+int filesystem_rename_path(Filesystem* filesystem, const char* old_path, const char* new_path);
+
 int filesystem_create_directory_path(Filesystem* filesystem, const char* path);
 
 int filesystem_create_file_path(Filesystem* filesystem, const char* path);
+
+int filesystem_permission_load(Filesystem* filesystem, const char* path, FilesystemPermissionRecord* record, uint8_t* object_kind);
+
+int filesystem_permission_store(Filesystem* filesystem, const char* path, const FilesystemPermissionRecord* record);
+
+int filesystem_permission_remove(Filesystem* filesystem, const char* path);
 
 int filesystem_delete_directory(Filesystem* filesystem, const char* path);
 

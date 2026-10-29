@@ -70,9 +70,17 @@ int fat32_write_file(FilesystemFile* file, const void* buffer, uint32_t size, ui
 
 int fat32_open_path(Filesystem* filesystem, const char* path, FilesystemFile* file);
 
+int fat32_rename_path(Filesystem* filesystem, const char* old_path, const char* new_path);
+
 int fat32_create_directory_path(Filesystem* filesystem, const char* path);
 
 int fat32_create_file_path(Filesystem* filesystem, const char* path);
+
+int fat32_permission_load(Filesystem* filesystem, const char* path, FilesystemPermissionRecord* record, uint8_t* object_kind);
+
+int fat32_permission_store(Filesystem* filesystem, const char* path, const FilesystemPermissionRecord* record);
+
+int fat32_permission_remove(Filesystem* filesystem, const char* path);
 
 int fat32_delete_directory(Filesystem* filesystem, const char* path);
 

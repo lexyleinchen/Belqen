@@ -4,11 +4,22 @@
 
 #define FAT32_LFN_ATTRIBUTE 0x0F
 #define FAT32_LFN_MAX_CHARS 255
+#define FAT32_RECORD_VERSION 1
 
 typedef struct {
     uint32_t lba;
     uint32_t offset;
 } Fat32DirectorySlot;
+
+typedef struct {
+    int has_record;
+    uint32_t record_lba;
+    uint32_t record_offset;
+    int has_free;
+    uint32_t free_lba;
+    uint32_t free_offset;
+    uint32_t last_cluster;
+} Fat32RecordScan;
 
 static uint16_t read_u16_le(const uint8_t* buffer) {
     return (uint16_t)buffer[0] | ((uint16_t)buffer[1] << 8);
@@ -581,13 +592,13 @@ static void fat32_lfn_copy_entry(const uint8_t* entry, char* name) {
 
 static int fat32_find_entry(Filesystem* filesystem, uint32_t directory_cluster, const char* requested_name, FilesystemFile* file) {
     if (!filesystem || !requested_name || !file) {
-        return 0;
+        return FILESYSTEM_RECORD_ERROR;
     }
 
     FAT32Filesystem* fat32 = (FAT32Filesystem*)filesystem->filesystem_data;
 
     if (!fat32) {
-        return 0;
+        return FILESYSTEM_RECORD_ERROR;
     }
 
     if (directory_cluster < 2) {
@@ -605,12 +616,12 @@ static int fat32_find_entry(Filesystem* filesystem, uint32_t directory_cluster, 
         uint32_t lba = fat32_cluster_to_lba(fat32, cluster);
 
         if (!lba) {
-            return 0;
+            return FILESYSTEM_RECORD_ERROR;
         }
 
         for (uint32_t sector_index = 0; sector_index < fat32->sectors_per_cluster; sector_index++) {
             if (!block_read(filesystem->device, lba + sector_index, 1, sector)) {
-                return 0;
+                return FILESYSTEM_RECORD_ERROR;
             }
 
             for (uint32_t offset = 0; offset < 512; offset += 32) {
@@ -686,11 +697,16 @@ static int fat32_find_entry(Filesystem* filesystem, uint32_t directory_cluster, 
         }
 
         cluster = fat32_get_next_cluster(filesystem, cluster);
+
+        if (cluster < 2) {
+            return FILESYSTEM_RECORD_ERROR;
+        }
+
         long_name_active = 0;
         fat32_lfn_clear(long_name);
     }
 
-    return 0;
+    return FILESYSTEM_RECORD_NOT_FOUND;
 }
 
 int fat32_format(BlockDevice* device) {
@@ -1039,6 +1055,10 @@ static int fat32_make_83_name(const char* name, uint8_t output[11]) {
     return 1;
 }
 
+static int fat32_is_record_slot(const uint8_t* slot) {
+    return slot[0] == 0xE5 && slot[1] == 'B' && slot[2] == 'P' && slot[3] == FAT32_RECORD_VERSION;
+}
+
 static int fat32_find_free_directory_entry(Filesystem* filesystem, uint32_t directory_cluster, uint32_t* output_lba, uint32_t* output_offset) {
     if (!filesystem || !output_lba || !output_offset) {
         return 0;
@@ -1067,7 +1087,7 @@ static int fat32_find_free_directory_entry(Filesystem* filesystem, uint32_t dire
             }
 
             for (uint32_t offset = 0; offset < 512; offset += 32) {
-                if (sector[offset] == 0x00 || sector[offset] == 0xE5) {
+                if (sector[offset] == 0x00 || (sector[offset] == 0xE5 && !fat32_is_record_slot(&sector[offset]))) {
                     *output_lba = lba + s;
                     *output_offset = offset;
                     return 1;
@@ -1270,7 +1290,7 @@ static int fat32_find_free_lfn_slots(Filesystem* filesystem, uint32_t directory_
             for (uint32_t offset = 0; offset < 512; offset += 32) {
                 uint8_t first = sector[offset];
 
-                if (first == 0x00 || first == 0xE5) {
+                if (first == 0x00 || (first == 0xE5 && !fat32_is_record_slot(&sector[offset]))) {
                     if (run < required) {
                         slots[run].lba = lba + s;
                         slots[run].offset = offset;
@@ -1604,7 +1624,7 @@ int fat32_create_file(Filesystem* filesystem, uint32_t parent_cluster, const cha
 }
 
 int fat32_open_file(Filesystem* filesystem, const char* name, FilesystemFile* file) {
-    return fat32_find_entry(filesystem, 0, name, file);
+    return fat32_find_entry(filesystem, 0, name, file) == FILESYSTEM_RECORD_FOUND;
 }
 
 int fat32_read_file(FilesystemFile* file, void* buffer, uint32_t size, uint32_t* bytes_read) {
@@ -1930,7 +1950,7 @@ int fat32_open_path(Filesystem* filesystem, const char* path, FilesystemFile* fi
 
         FilesystemFile found;
 
-        if (!fat32_find_entry(filesystem, current_directory, component, &found)) {
+        if (fat32_find_entry(filesystem, current_directory, component, &found) != FILESYSTEM_RECORD_FOUND) {
             return 0;
         }
 
@@ -1951,75 +1971,90 @@ int fat32_open_path(Filesystem* filesystem, const char* path, FilesystemFile* fi
     }
 }
 
-static int fat32_copy_component(const char* path, uint32_t* index, char* component) {
-    uint32_t length = 0;
-
-    while (path[*index] == '/') {
-        (*index)++;
-    }
-
-    while (path[*index] != '\0' && path[*index] != '/') {
-        if (length >= FAT32_LFN_MAX_CHARS) {
-            return 0;
-        }
-
-        component[length++] = path[*index];
-        (*index)++;
-    }
-
-    component[length] = '\0';
-    return length != 0;
-}
-
-static int fat32_resolve_directory(Filesystem* filesystem, const char* path, uint32_t* directory_cluster) {
-    if (!filesystem || !path || !directory_cluster) {
+static int fat32_mark_entry_and_lfn_delete(Filesystem* filesystem, uint32_t directory_cluster, const FilesystemFile* file) {
+    if (!filesystem || !file) {
         return 0;
     }
 
     FAT32Filesystem* fat32 = (FAT32Filesystem*)filesystem->filesystem_data;
 
-    if (!fat32) {
+    if (!fat32 || directory_cluster < 2) {
         return 0;
     }
 
-    uint32_t current = fat32->root_cluster;
-    uint32_t index = 0;
+    Fat32DirectorySlot lfn_slots[20];
+    uint32_t lfn_count = 0;
+    uint32_t cluster = directory_cluster;
+    uint8_t sector[512];
 
-    while (path[index] == '/') {
-        index++;
-    }
+    while (cluster >= 2 && cluster < 0x0FFFFFF8) {
+        uint32_t lba = fat32_cluster_to_lba(fat32, cluster);
 
-    if (path[index] == '\0') {
-        *directory_cluster = current;
-        return 1;
-    }
-
-    while (path[index] != '\0') {
-        char component[FAT32_LFN_MAX_CHARS + 1];
-
-        if (!fat32_copy_component(path, &index, component)) {
+        if (!lba) {
             return 0;
         }
 
-        FilesystemFile entry;
+        for (uint32_t sector_index = 0; sector_index < fat32->sectors_per_cluster; sector_index++) {
+            if (!block_read(filesystem->device, lba + sector_index, 1, sector)) {
+                return 0;
+            }
 
-        if (!fat32_find_entry(filesystem, current, component, &entry)) {
-            return 0;
+            for (uint32_t offset = 0; offset < 512; offset += 32) {
+                uint8_t* entry = &sector[offset];
+
+                if (entry[0] == 0x00) {
+                    return 0;
+                }
+
+                if (entry[11] == FAT32_LFN_ATTRIBUTE) {
+                    if (lfn_count < 20) {
+                        lfn_slots[lfn_count].lba = lba + sector_index;
+                        lfn_slots[lfn_count].offset = offset;
+                        lfn_count++;
+                    }
+                    else {
+                        lfn_count = 0;
+                    }
+
+                    continue;
+                }
+
+                if (lba + sector_index == file->directory_lba && offset == file->directory_offset) {
+                    uint8_t deleted_entry[32];
+
+                    for (uint32_t i = 0; i < lfn_count; i++) {
+                        uint8_t lfn_entry[32];
+
+                        if (!block_read(filesystem->device, lfn_slots[i].lba, 1, sector)) {
+                            return 0;
+                        }
+
+                        for (uint32_t j = 0; j < 32; j++) {
+                            lfn_entry[j] = sector[lfn_slots[i].offset + j];
+                        }
+
+                        lfn_entry[0] = 0xE5;
+                        Fat32DirectorySlot slot = lfn_slots[i];
+
+                        if (!fat32_write_directory_slot(filesystem, &slot, lfn_entry)) {
+                            return 0;
+                        }
+                    }
+
+                    Fat32DirectorySlot short_slot;
+                    short_slot.lba = file->directory_lba;
+                    short_slot.offset = file->directory_offset;
+                    return fat32_write_directory_slot(filesystem, &short_slot, deleted_entry);
+                }
+
+                lfn_count = 0;
+            }
         }
 
-        if (!entry.is_directory || entry.first_cluster < 2) {
-            return 0;
-        }
-
-        current = entry.first_cluster;
-
-        while (path[index] == '/') {
-            index++;
-        }
+        cluster = fat32_get_next_cluster(filesystem, cluster);
     }
 
-    *directory_cluster = current;
-    return 1;
+    return 0;
 }
 
 static int fat32_split_parent(const char* path, char* parent, char* name) {
@@ -2078,6 +2113,427 @@ static int fat32_split_parent(const char* path, char* parent, char* name) {
     return 1;
 }
 
+static uint32_t fat32_record_checksum(const uint8_t* slot) {
+    uint32_t sum = 2166136261u;
+
+    for (uint32_t i = 0; i < 25; i++) {
+        sum ^= slot[i];
+        sum *= 16777619u;
+    }
+
+    return sum;
+}
+
+static void fat32_record_build(uint8_t slot[32], const uint8_t key[11], const FilesystemPermissionRecord* record) {
+    for (uint32_t i = 0; i < 32; i++) {
+        slot[i] = 0;
+    }
+
+    slot[0] = 0xE5;
+    slot[1] = 'B';
+    slot[2] = 'P';
+    slot[3] = FAT32_RECORD_VERSION;
+
+    for (uint32_t i = 0; i < 11; i++) {
+        slot[4 + i] = key[i];
+    }
+
+    write_u32_le(&slot[15], record->uid);
+    write_u32_le(&slot[19], record->gid);
+    write_u16_le(&slot[23], record->mode);
+    write_u32_le(&slot[25], fat32_record_checksum(slot));
+}
+
+static int fat32_record_parse(const uint8_t* slot, FilesystemPermissionRecord* record) {
+    if (!fat32_is_record_slot(slot)) {
+        return 0;
+    }
+
+    if (read_u32_le(&slot[25]) != fat32_record_checksum(slot)) {
+        return 0;
+    }
+
+    record->uid = read_u32_le(&slot[15]);
+    record->gid = read_u32_le(&slot[19]);
+    record->mode = read_u16_le(&slot[23]);
+    return 1;
+}
+
+static int fat32_record_key_matches(const uint8_t* slot, const uint8_t key[11]) {
+    for (uint32_t i = 0; i < 11; i++) {
+        if (slot[4 + i] != key[i]) {
+            return 0;
+        }
+    }
+
+    return 1;
+}
+
+static int fat32_record_scan(Filesystem* filesystem, uint32_t directory_cluster, const uint8_t key[11], Fat32RecordScan* scan, uint8_t record_copy[32]) {
+    FAT32Filesystem* fat32 = (FAT32Filesystem*)filesystem->filesystem_data;
+    uint8_t sector[512];
+    uint32_t cluster = directory_cluster;
+    scan->has_record = 0;
+    scan->record_lba = 0;
+    scan->record_offset = 0;
+    scan->has_free = 0;
+    scan->free_lba = 0;
+    scan->free_offset = 0;
+    scan->last_cluster = 0;
+
+    if (!fat32  || cluster < 2) {
+        return 0;
+    }
+
+    while (cluster >= 2 && cluster < 0x0FFFFFF8) {
+        uint32_t lba = fat32_cluster_to_lba(fat32, cluster);
+
+        if (!lba) {
+            return 0;
+        }
+
+        scan->last_cluster = cluster;
+
+        for (uint32_t s = 0; s < fat32->sectors_per_cluster; s++) {
+            if (!block_read(filesystem->device, lba + s, 1, sector)) {
+                return 0;
+            }
+
+            for (uint32_t offset = 0; offset < 512; offset += 32) {
+                uint8_t* entry = &sector[offset];
+
+                if (entry[0] == 0x00) {
+                    if (!scan->has_free) {
+                        scan->has_free = 1;
+                        scan->free_lba = lba + s;
+                        scan->free_offset = offset;
+                    }
+
+                    return 1;
+                }
+
+                if (fat32_is_record_slot(entry)) {
+                    if (fat32_record_key_matches(entry, key)) {
+                        scan->has_record = 1;
+                        scan->record_lba = lba + s;
+                        scan->record_offset = offset;
+
+                        for (uint32_t i = 0; i < 32; i++) {
+                            record_copy[i] = entry[i];
+                        }
+
+                        return 1;
+                    }
+
+                    continue;
+                }
+
+                if (entry[0] == 0xE5 && !scan->has_free) {
+                    scan->has_free = 1;
+                    scan->free_lba = lba + s;
+                    scan->free_offset = offset;
+                }
+            }
+        }
+
+        cluster = fat32_get_next_cluster(filesystem, cluster);
+
+        if (cluster < 2) {
+            return 0;
+        }
+    }
+
+    return 1;
+}
+
+static int fat32_record_load_by_key(Filesystem* filesystem, uint32_t parent_cluster, const uint8_t key[11], FilesystemPermissionRecord* record) {
+    Fat32RecordScan scan;
+    uint8_t slot[32];
+
+    if (!fat32_record_scan(filesystem, parent_cluster, key, &scan, slot)) {
+        return FILESYSTEM_RECORD_ERROR;
+    }
+
+    if (!scan.has_record) {
+        return FILESYSTEM_RECORD_NOT_FOUND;
+    }
+
+    if (!fat32_record_parse(slot, record)) {
+        return FILESYSTEM_RECORD_ERROR;
+    }
+
+    return FILESYSTEM_RECORD_FOUND;
+}
+
+static int fat32_record_store_by_key(Filesystem* filesystem, uint32_t parent_cluster, const uint8_t key[11], const FilesystemPermissionRecord* record) {
+    FAT32Filesystem* fat32 = (FAT32Filesystem*)filesystem->filesystem_data;
+    Fat32RecordScan scan;
+    uint8_t old_slot[32];
+    uint8_t slot[32];
+    Fat32DirectorySlot target;
+
+    if (!fat32 || !fat32_record_scan(filesystem, parent_cluster, key, &scan, old_slot)) {
+        return 0;
+    }
+
+    fat32_record_build(slot, key, record);
+
+    if (scan.has_record) {
+        target.lba = scan.record_lba;
+        target.offset = scan.record_offset;
+    }
+    else if (scan.has_free) {
+        target.lba = scan.free_lba;
+        target.offset = scan.free_offset;
+    }
+    else {
+        if (scan.last_cluster < 2) {
+            return 0;
+        }
+
+        uint32_t fresh = fat32_find_free_cluster(filesystem);
+
+        if (fresh < 2) {
+            return 0;
+        }
+
+        if (!fat32_set_cluster(filesystem, fresh, 0x0FFFFFFF)) {
+            return 0;
+        }
+
+        if (!fat32_clear_cluster(filesystem, fresh) || !fat32_set_cluster(filesystem, scan.last_cluster, fresh)) {
+            fat32_set_cluster(filesystem, fresh, 0);
+            return 0;
+        }
+
+        uint32_t fresh_lba = fat32_cluster_to_lba(fat32, fresh);
+
+        if (!fresh_lba) {
+            return 0;
+        }
+
+        target.lba = fresh_lba;
+        target.offset = 0;
+    }
+
+    return fat32_write_directory_slot(filesystem, &target, slot);
+}
+
+static int fat32_record_remove_by_key(Filesystem* filesystem, uint32_t parent_cluster, const uint8_t key[11]) {
+    Fat32RecordScan scan;
+    uint8_t slot[32];
+    uint8_t sector[512];
+
+    if (!fat32_record_scan(filesystem, parent_cluster, key, &scan, slot)) {
+        return 0;
+    }
+
+    if (!scan.has_record) {
+        return 1;
+    }
+
+    if (!block_read(filesystem->device, scan.record_lba, 1, sector)) {
+        return 0;
+    }
+
+    sector[scan.record_offset] = 0xE5;
+
+    for (uint32_t i = 1; i <32; i++) {
+        sector[scan.record_offset + i] = 0;
+    }
+
+    return block_write(filesystem->device, scan.record_lba, 1, sector);
+}
+
+static int fat32_copy_component(const char* path, uint32_t* index, char* component) {
+    uint32_t length = 0;
+
+    while (path[*index] == '/') {
+        (*index)++;
+    }
+
+    while (path[*index] != '\0' && path[*index] != '/') {
+        if (length >= FAT32_LFN_MAX_CHARS) {
+            return 0;
+        }
+
+        component[length++] = path[*index];
+        (*index)++;
+    }
+
+    component[length] = '\0';
+    return length != 0;
+}
+
+static int fat32_resolve_directory(Filesystem* filesystem, const char* path, uint32_t* directory_cluster) {
+    if (!filesystem || !path || !directory_cluster) {
+        return 0;
+    }
+
+    FAT32Filesystem* fat32 = (FAT32Filesystem*)filesystem->filesystem_data;
+
+    if (!fat32) {
+        return 0;
+    }
+
+    uint32_t current = fat32->root_cluster;
+    uint32_t index = 0;
+
+    while (path[index] == '/') {
+        index++;
+    }
+
+    if (path[index] == '\0') {
+        *directory_cluster = current;
+        return 1;
+    }
+
+    while (path[index] != '\0') {
+        char component[FAT32_LFN_MAX_CHARS + 1];
+
+        if (!fat32_copy_component(path, &index, component)) {
+            return 0;
+        }
+
+        FilesystemFile entry;
+
+        if (fat32_find_entry(filesystem, current, component, &entry) != FILESYSTEM_RECORD_FOUND) {
+            return 0;
+        }
+
+        if (!entry.is_directory || entry.first_cluster < 2) {
+            return 0;
+        }
+
+        current = entry.first_cluster;
+
+        while (path[index] == '/') {
+            index++;
+        }
+    }
+
+    *directory_cluster = current;
+    return 1;
+}
+
+int fat32_rename_path(Filesystem* filesystem, const char* old_path, const char* new_path) {
+    if (!filesystem || !old_path || !new_path) {
+        return 0;
+    }
+
+    char old_parent_path[256];
+    char old_name[FAT32_LFN_MAX_CHARS + 1];
+    char new_parent_path[256];
+    char new_name[FAT32_LFN_MAX_CHARS + 1];
+
+    if (!fat32_split_parent(old_path, old_parent_path, old_name) || !fat32_split_parent(new_path, new_parent_path, new_name) || !fat32_valid_long_name(new_name)) {
+        return 0;
+    }
+
+    uint32_t old_parent_cluster;
+    uint32_t new_parent_cluster;
+
+    if (!fat32_resolve_directory(filesystem, old_parent_path, &old_parent_cluster) || !fat32_resolve_directory(filesystem, new_parent_path, &new_parent_cluster) || old_parent_cluster != new_parent_cluster) {
+        return 0;
+    }
+
+    FilesystemFile source;
+
+    if (fat32_find_entry(filesystem, old_parent_cluster, old_name, &source) != FILESYSTEM_RECORD_FOUND) {
+        return 0;
+    }
+
+    FilesystemFile existing;
+
+    if (fat32_find_entry(filesystem, new_parent_cluster, new_name, &existing) != FILESYSTEM_RECORD_NOT_FOUND) {
+        return 0;
+    }
+
+    uint8_t source_sector[512];
+
+    if (!block_read(filesystem->device, source.directory_lba, 1, source_sector)) {
+        return 0;
+    }
+
+    uint8_t old_key[11];
+
+    for (uint32_t i = 0; i < 11; i++) {
+        old_key[i] = source_sector[source.directory_offset + i];
+    }
+
+    FilesystemPermissionRecord record;
+    int permission_result = fat32_record_load_by_key(filesystem, old_parent_cluster, old_key, &record);
+
+    if (permission_result == FILESYSTEM_RECORD_ERROR) {
+        return 0;
+    }
+
+    if (!fat32_create_name_entry(filesystem, old_parent_cluster, new_name, 0)) {
+        return 0;
+    }
+
+    FilesystemFile destination;
+
+    if (fat32_find_entry(filesystem, new_parent_cluster, new_name, &destination) != FILESYSTEM_RECORD_FOUND) {
+        return 0;
+    }
+
+    uint8_t destination_sector[512];
+
+    if (!block_read(filesystem->device, destination.directory_lba, 1, destination_sector)) {
+        fat32_mark_entry_and_lfn_delete(filesystem, new_parent_cluster, &destination);
+        return 0;
+    }
+
+    uint8_t new_key[11];
+
+    for (uint32_t i = 0; i < 11; i++) {
+        new_key[i] = destination_sector[destination.directory_offset + i];
+    }
+
+    uint8_t renamed_entry[32];
+
+    for (uint32_t i = 0; i < 32; i++) {
+        renamed_entry[i] = source_sector[source.directory_offset + i];
+    }
+
+    for (uint32_t i = 0; i < 11; i++) {
+        renamed_entry[i] = new_key[i];
+    }
+
+    Fat32DirectorySlot destination_slot;
+    destination_slot.lba = destination.directory_lba;
+    destination_slot.offset = destination.directory_offset;
+
+    if (!fat32_write_directory_slot(filesystem, &destination_slot, renamed_entry)) {
+        fat32_mark_entry_and_lfn_delete(filesystem, new_parent_cluster, &destination);
+        return 0;
+    }
+
+    if (permission_result == FILESYSTEM_RECORD_FOUND && !fat32_record_store_by_key(filesystem, new_parent_cluster, new_key, &record)) {
+        fat32_mark_entry_and_lfn_delete(filesystem, new_parent_cluster, &destination);
+        return 0;
+    }
+
+    if (permission_result == FILESYSTEM_RECORD_FOUND && !fat32_record_remove_by_key(filesystem, old_parent_cluster, old_key)) {
+        fat32_record_remove_by_key(filesystem, new_parent_cluster, new_key);
+        fat32_mark_entry_and_lfn_delete(filesystem, new_parent_cluster, &destination);
+        return 0;
+    }
+
+    if (!fat32_mark_entry_and_lfn_delete(filesystem, old_parent_cluster, &source)) {
+        if (permission_result == FILESYSTEM_RECORD_FOUND) {
+            fat32_record_store_by_key(filesystem, old_parent_cluster, old_key, &record);
+            fat32_record_remove_by_key(filesystem, new_parent_cluster, new_key);
+        }
+
+        fat32_mark_entry_and_lfn_delete(filesystem, new_parent_cluster, &destination);
+        return 0;
+    }
+
+    return 1;
+}
+
 int fat32_create_directory_path(Filesystem* filesystem, const char* path) {
     if (!filesystem || !path) {
         return 0;
@@ -2109,7 +2565,7 @@ int fat32_create_directory_path(Filesystem* filesystem, const char* path) {
 
         FilesystemFile entry;
 
-        if (fat32_find_entry(filesystem, current, component, &entry)) {
+        if (fat32_find_entry(filesystem, current, component, &entry) == FILESYSTEM_RECORD_FOUND) {
             if (!entry.is_directory || entry.first_cluster < 2) {
                 return 0;
             }
@@ -2121,7 +2577,7 @@ int fat32_create_directory_path(Filesystem* filesystem, const char* path) {
                 return 0;
             }
 
-            if (!fat32_find_entry(filesystem, current, component, &entry)) {
+            if (fat32_find_entry(filesystem, current, component, &entry) != FILESYSTEM_RECORD_FOUND) {
                 return 0;
             }
 
@@ -2160,11 +2616,153 @@ int fat32_create_file_path(Filesystem* filesystem, const char* path) {
 
     FilesystemFile existing;
 
-    if (fat32_find_entry(filesystem, parent_cluster, name, &existing)) {
+    if (fat32_find_entry(filesystem, parent_cluster, name, &existing) == FILESYSTEM_RECORD_FOUND) {
         return 0;
     }
 
     return fat32_create_file(filesystem, parent_cluster, name);
+}
+
+static int fat32_read_short_name(Filesystem* filesystem, const FilesystemFile* file, uint8_t key[11]) {
+    uint8_t sector[512];
+
+    if (!filesystem || !file || !key || file->directory_offset > 512 - 32) {
+        return 0;
+    }
+
+    if (!block_read(filesystem->device, file->directory_lba, 1, sector)) {
+        return 0;
+    }
+
+    for (uint32_t i = 0; i < 11; i++) {
+        key[i] = sector[file->directory_offset + i];
+    }
+
+    return 1;
+}
+
+static int fat32_locate_object(Filesystem* filesystem, const char* path, uint32_t* parent_cluster, uint8_t key[11], uint8_t* is_directory) {
+    if (!filesystem || !path || !parent_cluster || !key || !is_directory) {
+        return FILESYSTEM_RECORD_ERROR;
+    }
+
+    FAT32Filesystem* fat32 = (FAT32Filesystem*)filesystem->filesystem_data;
+
+    if (!fat32) {
+        return FILESYSTEM_RECORD_ERROR;
+    }
+
+    uint32_t current = fat32->root_cluster;
+    uint32_t index = 0;
+
+    while (path[index] == '/') {
+        index++;
+    }
+
+    if (path[index] == '\0') {
+        *parent_cluster = fat32->root_cluster;
+        key[0] = '/';
+
+        for (uint32_t i = 1; i < 11; i++) {
+            key[i] = ' ';
+        }
+
+        *is_directory = 1;
+        return FILESYSTEM_RECORD_FOUND;
+    }
+
+    while (path[index] != '\0') {
+        char component[FAT32_LFN_MAX_CHARS + 1];
+        FilesystemFile found;
+
+        if (!fat32_copy_component(path, &index, component)) {
+            return FILESYSTEM_RECORD_NOT_FOUND;
+        }
+
+        int result = fat32_find_entry(filesystem, current, component, &found);
+
+        if (result != FILESYSTEM_RECORD_FOUND) {
+            return result;
+        }
+
+        while (path[index] == '/') {
+            index++;
+        }
+
+        if (path[index] == '\0') {
+            if (!fat32_read_short_name(filesystem, &found, key)) {
+                return FILESYSTEM_RECORD_ERROR;
+            }
+
+            *parent_cluster = current;
+            *is_directory = found.is_directory;
+            return FILESYSTEM_RECORD_FOUND;
+        }
+
+        if (!found.is_directory || found.first_cluster < 2) {
+            return FILESYSTEM_RECORD_NOT_FOUND;
+        }
+
+        current = found.first_cluster;
+    }
+
+    return FILESYSTEM_RECORD_NOT_FOUND;
+}
+
+int fat32_permission_load(Filesystem* filesystem, const char* path, FilesystemPermissionRecord* record, uint8_t* object_kind) {
+    if (!object_kind) {
+        return FILESYSTEM_RECORD_ERROR;
+    }
+
+    *object_kind = FILESYSTEM_KIND_NONE;
+
+    if (!filesystem || !path || !record) {
+        return FILESYSTEM_RECORD_ERROR;
+    }
+
+    uint32_t parent_cluster = 0;
+    uint8_t key[11];
+    uint8_t is_directory = 0;
+    int located = fat32_locate_object(filesystem, path, &parent_cluster, key, &is_directory);
+
+    if (located != FILESYSTEM_RECORD_FOUND) {
+        return located;
+    }
+
+    *object_kind = is_directory ? FILESYSTEM_KIND_DIRECTORY : FILESYSTEM_KIND_FILE;
+    return fat32_record_load_by_key(filesystem, parent_cluster, key, record);
+}
+
+int fat32_permission_store(Filesystem* filesystem, const char* path, const FilesystemPermissionRecord* record) {
+    if (!filesystem || !path || !record) {
+        return 0;
+    }
+
+    uint32_t parent_cluster = 0;
+    uint8_t key[11];
+    uint8_t is_directory = 0;
+
+    if (fat32_locate_object(filesystem, path, &parent_cluster, key, &is_directory) != FILESYSTEM_RECORD_FOUND) {
+        return 0;
+    }
+
+    return fat32_record_store_by_key(filesystem, parent_cluster, key, record);
+}
+
+int fat32_permission_remove(Filesystem* filesystem, const char* path) {
+    if (!filesystem || !path) {
+        return 0;
+    }
+
+    uint32_t parent_cluster = 0;
+    uint8_t key[11];
+    uint8_t is_directory = 0;
+
+    if (fat32_locate_object(filesystem, path, &parent_cluster, key, &is_directory) != FILESYSTEM_RECORD_FOUND) {
+        return 0;
+    }
+
+    return fat32_record_remove_by_key(filesystem, parent_cluster, key);
 }
 
 static int fat32_free_chain(Filesystem* filesystem, uint32_t first_cluster) {
@@ -2219,7 +2817,7 @@ int fat32_delete_directory(Filesystem* filesystem, const char* path) {
 
     FilesystemFile directory;
 
-    if (!fat32_find_entry(filesystem, parent_cluster, name, &directory)) {
+    if (fat32_find_entry(filesystem, parent_cluster, name, &directory) != FILESYSTEM_RECORD_FOUND) {
         return 0;
     }
 
@@ -2235,6 +2833,16 @@ int fat32_delete_directory(Filesystem* filesystem, const char* path) {
     }
 
     if (entry_count != 0) {
+        return 0;
+    }
+
+    uint8_t record_key[11];
+
+    if (!fat32_read_short_name(filesystem, &directory, record_key)) {
+        return 0;
+    }
+
+    if (!fat32_record_remove_by_key(filesystem, parent_cluster, record_key)) {
         return 0;
     }
 
@@ -2265,11 +2873,21 @@ int fat32_delete_file(Filesystem* filesystem, const char* path) {
 
     FilesystemFile file;
 
-    if (!fat32_find_entry(filesystem, parent_cluster, name, &file)) {
+    if (fat32_find_entry(filesystem, parent_cluster, name, &file) != FILESYSTEM_RECORD_FOUND) {
         return 0;
     }
 
     if (file.is_directory) {
+        return 0;
+    }
+
+    uint8_t record_key[11];
+
+    if (!fat32_read_short_name(filesystem, &file, record_key)) {
+        return 0;
+    }
+
+    if (!fat32_record_remove_by_key(filesystem, parent_cluster, record_key)) {
         return 0;
     }
 

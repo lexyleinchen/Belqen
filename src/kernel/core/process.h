@@ -2,7 +2,8 @@
 #define PROCESS_H
 
 #include <stdint.h>
-#include "../storage/partition/filesystem/filesystem.h"
+
+#include "../storage/vfs.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -28,10 +29,13 @@ typedef enum {
 typedef struct {
     uint8_t used;
     FilesystemFile file;
+    char path[VFS_PATH_MAX];
 } ProcessFileDescriptor;
 
 typedef struct Process {
     uint32_t pid;
+    uint32_t uid;
+    uint32_t gid;
     uint32_t parent_pid;
     char name[PROCESS_NAME_LENGTH];
     ProcessState state;
@@ -71,6 +75,8 @@ int process_fd_read(Process* process, uint32_t file_descriptor, void* buffer, ui
 int process_fd_write(Process* process, uint32_t file_descriptor, const void* buffer, uint32_t size, uint32_t* bytes_written);
 
 int process_fd_seek(Process* process, uint32_t file_descriptor, int64_t offset, FilesystemSeekWhence whence);
+
+int process_current_credentials(uint32_t* uid, uint32_t* gid);
 
 extern Process* g_current_process;
 

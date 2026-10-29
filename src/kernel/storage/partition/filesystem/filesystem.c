@@ -200,6 +200,18 @@ int filesystem_open_path(Filesystem* filesystem, const char* path, FilesystemFil
     return 0;
 }
 
+int filesystem_rename_path(Filesystem* filesystem, const char* old_path, const char* new_path) {
+    if (!filesystem || !old_path || !new_path) {
+        return 0;
+    }
+
+    if (filesystem->type == FILESYSTEM_FAT32) {
+        return fat32_rename_path(filesystem, old_path, new_path);
+    }
+
+    return 0;
+}
+
 int filesystem_create_directory_path(Filesystem* filesystem, const char* path) {
     if (!filesystem || !path) {
         return 0;
@@ -219,6 +231,48 @@ int filesystem_create_file_path(Filesystem* filesystem, const char* path) {
 
     if (filesystem->type == FILESYSTEM_FAT32) {
         return fat32_create_file_path(filesystem, path);
+    }
+
+    return 0;
+}
+
+int filesystem_permission_load(Filesystem* filesystem, const char* path, FilesystemPermissionRecord* record, uint8_t* object_kind) {
+    if (!object_kind) {
+        return FILESYSTEM_RECORD_ERROR;
+    }
+
+    *object_kind = FILESYSTEM_KIND_NONE;
+
+    if (!filesystem || !path || !record) {
+        return FILESYSTEM_RECORD_ERROR;
+    }
+
+    if (filesystem->type == FILESYSTEM_FAT32) {
+        return fat32_permission_load(filesystem, path, record, object_kind);
+    }
+
+    return FILESYSTEM_RECORD_ERROR;
+}
+
+int filesystem_permission_store(Filesystem* filesystem, const char* path, const FilesystemPermissionRecord* record) {
+    if (!filesystem || !path || !record) {
+        return 0;
+    }
+
+    if (filesystem->type == FILESYSTEM_FAT32) {
+        return fat32_permission_store(filesystem, path, record);
+    }
+
+    return 0;
+}
+
+int filesystem_permission_remove(Filesystem* filesystem, const char* path) {
+    if (!filesystem || !path) {
+        return 0;
+    }
+
+    if (filesystem->type == FILESYSTEM_FAT32) {
+        return fat32_permission_remove(filesystem, path);
     }
 
     return 0;

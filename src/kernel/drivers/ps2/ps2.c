@@ -168,7 +168,7 @@ static int ps2_controller_init(void) {
 
     config &= ~(PS2_CONFIG_MOUSE_IRQ);
     config |= PS2_CONFIG_KEYBOARD_IRQ;
-    config &= ~(PS2_CONFIG_KEYBOARD_TRANSLATION);
+    config |= PS2_CONFIG_KEYBOARD_TRANSLATION;
 
     if (!ps2_write_config(config)) {
         kernel_log("ps2 failed to write controller configuration.");

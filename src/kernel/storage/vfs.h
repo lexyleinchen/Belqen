@@ -10,7 +10,7 @@ extern "C" {
 #endif
 
 #define VFS_MAX_MOUNTS 8
-#define VFS_PATH_MAX 128
+#define VFS_PATH_MAX FILESYSTEM_PATH_MAX
 
 typedef struct {
     char mount_point[VFS_PATH_MAX];
@@ -38,7 +38,11 @@ int vfs_resolve_path(const char* path, Filesystem** filesystem, char* relative_p
 
 int vfs_open_path(const char* path, FilesystemFile* file);
 
+int vfs_rename_path(const char* old_path, const char* new_path);
+
 int vfs_create_directory_path(const char* path);
+
+int vfs_create_directory_path_default(const char* path);
 
 int vfs_create_file_path(const char* path);
 

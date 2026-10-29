@@ -1,6 +1,5 @@
 #include "process.h"
 #include "../memory/address_space.h"
-#include "../storage/vfs.h"
 
 static Process processes[PROCESS_MAX_COUNT];
 static Process* process_head = 0;
@@ -94,6 +93,8 @@ static void process_enqueue(Process* process) {
 void process_init(void) {
     for (uint32_t i = 0; i < PROCESS_MAX_COUNT; i++) {
         processes[i].pid = 0;
+        processes[i].uid = 0;
+        processes[i].gid = 0;
         processes[i].parent_pid = 0;
         processes[i].name[0] = 0;
         processes[i].state = PROCESS_STATE_DEAD;
@@ -114,6 +115,7 @@ void process_init(void) {
 
         for (uint32_t fd = 0; fd < PROCESS_MAX_FILE_DESCRIPTORS; fd++) {
             processes[i].file_descriptors[fd].used = 0;
+            processes[i].file_descriptors[fd].path[0] = '\0';
         }
     }
 
@@ -133,6 +135,8 @@ Process* process_create(const char* name) {
     process->pid = next_pid++;
     process->parent_pid = g_current_process ? g_current_process->pid : 0;
     process->parent = g_current_process;
+    process->uid = process->parent ? process->parent->uid : 0;
+    process->gid = process->parent ? process->parent->gid : 0;
     process->state = PROCESS_STATE_NEW;
     process->thread_count = 0;
     process->child_count = 0;
@@ -185,6 +189,8 @@ Process* process_create_user(const char* name) {
 
     process->address_space = address_space;
     process->flags |= PROCESS_FLAG_USER;
+    process->uid = 1000;
+    process->gid = 1000;
     return process;
 }
 
@@ -243,6 +249,19 @@ int process_fd_open(Process* process, const char* path) {
             continue;
         }
 
+        uint32_t path_index = 0;
+
+        while (path_index < VFS_PATH_MAX && path[path_index] != '\0') {
+            descriptor->path[path_index] = path[path_index];
+            path_index++;
+        }
+
+        if (path_index == VFS_PATH_MAX) {
+            return -1;
+        }
+
+        descriptor->path[path_index] = '\0';
+
         if (!vfs_open_path(path, &descriptor->file)) {
             return -1;
         }
@@ -261,6 +280,7 @@ int process_fd_close(Process* process, uint32_t file_descriptor) {
 
     vfs_close(&process->file_descriptors[file_descriptor].file);
     process->file_descriptors[file_descriptor].used = 0;
+    process->file_descriptors[file_descriptor].path[0] = '\0';
     return 1;
 }
 
@@ -286,4 +306,20 @@ int process_fd_seek(Process* process, uint32_t file_descriptor, int64_t offset, 
     }
 
     return vfs_seek(&process->file_descriptors[file_descriptor].file, offset, whence);
+}
+
+int process_current_credentials(uint32_t* uid, uint32_t* gid) {
+    if (!uid || !gid) {
+        return 0;
+    }
+
+    if (!g_current_process) {
+        *uid = 0;
+        *gid = 0;
+        return 1;
+    }
+
+    *uid = g_current_process->uid;
+    *gid = g_current_process->gid;
+    return 1;
 }
