@@ -13,6 +13,9 @@ CFLAGS = -ffreestanding \
 	-fno-omit-frame-pointer \
 	-fno-pie \
 	-mno-red-zone \
+	-mno-sse \
+	-mno-sse2 \
+	-mno-mmx \
 	-Wall \
 	-Wextra
 
@@ -23,6 +26,9 @@ CXXFLAGS = -ffreestanding \
 	-fno-exceptions \
 	-fno-pie \
 	-mno-red-zone \
+	-mno-sse \
+	-mno-sse2 \
+	-mno-mmx \
 	-Wall \
 	-Wextra
 

@@ -8,6 +8,7 @@ extern "C" {
 #endif
 
 typedef struct BlockDevice BlockDevice;
+typedef struct BlockRequest BlockRequest;
 
 typedef int (*BlockReadFunc) (
     BlockDevice* device,
@@ -28,14 +29,61 @@ typedef enum {
     BLOCK_DEVICE_PARTITION
 } BlockDeviceType;
 
+typedef enum {
+    BLOCK_REQUEST_READ,
+    BLOCK_REQUEST_WRITE
+} BlockRequestOperation;
+
+typedef enum {
+    BLOCK_REQUEST_IDLE,
+    BLOCK_REQUEST_QUEUED,
+    BLOCK_REQUEST_ACTIVE,
+    BLOCK_REQUEST_COMPLETE
+} BlockRequestState;
+
+typedef void (*BlockRequestCompletion) (
+    BlockRequest* request,
+    int result,
+    void* context
+);
+
+typedef int (*BlockAsyncSubmitFunc) (
+    BlockDevice* device,
+    BlockRequest* request
+);
+
+struct BlockRequest {
+    BlockDevice* device;
+    uint64_t lba;
+    uint32_t count;
+    void* read_buffer;
+    const void* write_buffer;
+    BlockRequestOperation operation;
+    volatile uint8_t state;
+    int result;
+    BlockRequestCompletion completion;
+    void* completion_context;
+    BlockRequest* next;
+    void* internal_queue;
+};
+
 struct BlockDevice {
     uint64_t sector_count;
     uint32_t sector_size;
     BlockDeviceType type;
     BlockReadFunc read;
     BlockWriteFunc write;
+    BlockAsyncSubmitFunc submit_async;
     void* driver_data;
 };
+
+void block_request_init(BlockRequest* request);
+
+int block_read_async(BlockRequest* request, BlockDevice* device, uint64_t lba, uint32_t count, void* buffer, BlockRequestCompletion completion, void* context);
+
+int block_write_async(BlockRequest* request, BlockDevice* device, uint64_t lba, uint32_t count, void* buffer, BlockRequestCompletion completion, void* context);
+
+void block_request_complete(BlockRequest* request, int result);
 
 int block_cache_flush(BlockDevice* device);
 
