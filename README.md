@@ -1,226 +1,139 @@
 # Belqen
 
-**A custom-built operating system and kernel project written from scratch.**
+**Belqen is a custom operating-system and kernel project.**
 
-**Belqen** stands for **Base Environment for Learning, Questioning, Engineering, and Noticing**.
+Belqen stands for **Base Environment for Learning, Questioning, Engineering, and Noticing**.
 
-Belqen is a personal operating system project built for learning, experimentation, and low-level systems development. The project includes **Belqen-Kernel**, the core kernel, and **Belqen-OS**, the reference operating system built around it.
+The `main` branch brings together all three parts of the project: Belqen-Kernel, Belqen-OS, and the default applications. It represents the integrated Belqen system rather than either of the component-only branches.
 
-## About
+## Project and Branch Structure
 
-Belqen is developed from the ground up with a focus on understanding how operating systems work at a low level.
+Belqen is maintained across three branches:
 
-The project currently includes work on areas such as:
+| Branch | Contents |
+| --- | --- |
+| `main` | Belqen-Kernel, Belqen-OS, and the default applications |
+| `kernel` | Belqen-Kernel only |
+| `os` | Belqen-OS and the default applications |
 
-* Custom kernel development
-* Hardware and device communication
-* PS/2 controller support
-* PS/2 keyboard input and scancodes
-* PS/2 mouse input and movement
-* Framebuffer graphics
-* Basic graphical OS components
-* Desktop and taskbar
-* Terminal functionality
-* Application system and app registry
-* App icons on desktop
-* Window/UI system
-* Memory and system management
-* Low-level C/C++ development
-* Custom build systems and tooling
-* PCI device support
-* IDE/storage support
-* USB subsystem
-* Work/task scheduling system
-* Networking using arp/ipv4 and ipv6
-* Interrupt and exception handling
-* Processes and threads
-* User-mode execution and system calls
+Use `main` when working with or exploring the complete project. The `kernel` and `os` branches allow the two major parts to be developed separately.
 
-Belqen is an ongoing project and is intended primarily for experimentation, learning, and development.
+## About Belqen-Kernel
 
-## What is Belqen?
+Belqen-Kernel is the low-level foundation of Belqen. It is developed from the ground up for learning, experimentation, and low-level systems development.
 
-**Belqen** stands for:
+Kernel-level areas of development include:
 
-> **Base Environment for Learning, Questioning, Engineering, and Noticing**
+- Kernel initialization and core functionality
+- Hardware and device communication
+- PS/2 controller support
+- PS/2 keyboard input and scancode handling
+- PS/2 mouse input and movement
+- Framebuffer support
+- Memory and system management
+- Low-level C/C++ and assembly development
+- Custom build systems and tooling
+- PCI device support
+- IDE/storage support
+- USB subsystem
+- Work/task scheduling
+- Networking, including ARP, IPv4, and IPv6
+- Interrupt and exception handling
+- Processes and threads
+- User-mode execution and system calls
 
-* **B — Base**
-* **E — Environment**
-* **L — Learning**
-* **Q — Questioning**
-* **E — Engineering**
-* **N — Noticing**
+This list describes areas of kernel development; it does not imply that every feature is complete or fully functional.
 
-**Belqen-Kernel** is the core kernel of the project, providing the foundational functionality of the system.
+## About Belqen-OS
 
-**Kernel Architecture**
+Belqen-OS provides the operating-system environment built around Belqen-Kernel. Its OS-side components include the desktop and graphical user interface, taskbar, window management, terminal functionality, application registry, and application launching.
 
-Belqen uses a **monolithic kernel architecture** rather than a microkernel architecture.
+Belqen-OS is designed to work with the compatible Belqen-Kernel. The kernel provides low-level system functionality, while the OS environment provides the user-facing layer and default applications.
 
-The core operating system functionality, including hardware communication, device drivers, memory management, interrupt handling, scheduling, networking, and other low-level system services, is implemented within the kernel or operates as part of the kernel's core environment.
+## Default Applications
 
-This architecture is intentionally used as part of Belqen's goal of learning and experimenting with low-level operating system design and understanding how the different components of an operating system interact directly with the kernel.
+The default applications included in the project are:
 
-**Belqen-OS** is the reference OS built around Belqen-Kernel, providing the complete user environment.
+| Application | Purpose |
+| --- | --- |
+| DiskManager | Disk-management application |
+| FileBrowser | File-browsing application |
+| Logs | Log-viewing application |
 
-The name reflects the project's purpose: **building a foundation for learning, questioning how systems work, engineering new ideas, and noticing what happens beneath the surface.**
+The applications and their functionality are under development. Their exact features may change as the project evolves.
+
+## Architecture
+
+Belqen uses a **monolithic kernel architecture**, rather than a microkernel architecture.
+
+Core operating-system services such as hardware communication, device drivers, memory management, interrupt handling, scheduling, and networking are implemented within the kernel or its core environment. Belqen-OS and its applications provide the higher-level operating-system environment around that kernel.
 
 ## Source Code
 
-**The Belqen source code is 100% human-written.**
+The Belqen source code is **100% human-written**.
 
-The source code was created entirely by the Author, **lexyleinchen**, without the use of:
+The source code was created by the Author, **lexyleinchen**, without generative AI, AI coding assistants, AI-generated source code, or AI-generated source-code modifications.
 
-* Generative AI
-* AI coding assistants
-* AI-generated source code
-* AI-generated modifications
-* AI-generated contributions
-
-AI was used only to assist with drafting and wording of certain project documentation, including this README and the accompanying custom license. AI assistance was **not** used to write the Belqen source code.
+AI assistance has been used only for documentation wording and other non-source-code text. It has not been used to write or modify Belqen source code.
 
 ## License
 
 Belqen is distributed under the **Belqen Custom Non-Commercial License (BCNCL) v1.0**.
 
-See the [`LICENSE`](LICENSE) file for the complete terms.
+See [`LICENSE`](LICENSE) for the complete terms.
 
-### Important Restrictions
+Important restrictions include:
 
-Under the BCNCL:
+- Credit must be given to **lexyleinchen**.
+- Commercial use is prohibited without the Author's prior written permission in a physical document personally signed by the Author.
+- Selling, licensing, renting, leasing, monetizing, or commercially exploiting Belqen or qualifying derivative works is prohibited without that permission.
+- Forks and qualifying derivative works remain subject to the BCNCL.
+- The license and its restrictions must not be removed or bypassed.
+- AI processing of Belqen source code is prohibited.
+- AI-generated source code may not be added to Belqen or qualifying derivative works.
 
-* Credit must always be given to **lexyleinchen**.
-* Commercial use is not permitted without prior written permission.
-* Commercial permission must be provided in a physical written document personally signed by the Author.
-* Selling, licensing, renting, leasing, monetizing, or commercially exploiting Belqen or qualifying derivative works is prohibited without that permission.
-* Forks and qualifying derivative works remain subject to the PCNCL.
-* The license and its restrictions must not be removed or bypassed.
-* AI processing of the source code is prohibited.
-* AI-generated source code may not be added to Belqen or qualifying derivative works.
+Read the full [`LICENSE`](LICENSE) before using, modifying, forking, or distributing this project.
 
-Please read the full `LICENSE` file before using, modifying, forking, or distributing this project.
+## Building
 
-## Forks and Derivative Works
+The `main` branch contains both the kernel and OS environment, together with the default applications. Build requirements, toolchain configuration, available targets, integration steps, and output paths are determined by the Makefile and build configuration in the current revision.
 
-Forking Belqen does not remove the requirements of the BCNCL.
+Before building, inspect the repository's build files and instructions to determine:
 
-A fork, modification, port, extension, integration, or other work that qualifies as a derivative work under the license must continue to comply with the license, including its:
+- Required compiler and toolchain
+- Required assembler and linker
+- Available Make targets
+- Whether the build performs kernel and OS integration automatically
+- Whether an ISO or other bootable artifact target is available
+- The output location of generated files
 
-* Attribution requirements
-* Non-commercial requirements
-* AI restrictions
-* License-preservation requirements
-* Redistribution restrictions
+The kernel development environment may use a GCC/G++ cross-compiler, GNU `ld`, NASM, and GNU Make. Use the exact toolchain prefix and target configuration expected by the current build files.
 
-Simply changing the project name, repository, programming language, build system, or structure does not automatically remove these requirements.
+Do not assume target names or output paths that are not present in the current Makefile. Check the build configuration before running a target.
 
-## Building from Source
+## Releases
 
-To build Belqen yourself, you need a suitable cross-compilation toolchain.
+Release assets may differ by branch and release. Check the release notes and asset descriptions to determine whether an artifact contains the complete Belqen system or only one component. A complete system image should include compatible kernel components, the OS environment, and the default applications.
 
-The build environment requires:
+## Development Status
 
-* GCC cross-compiler
-* G++ cross-compiler
-* GNU `ld` from the cross-compilation toolchain
-* NASM
-* GNU Make
+**Status: In Development**
 
-The cross-compiler should be configured for the target architecture used by Belqen rather than compiling the kernel with the host system's default compiler.
-
-Once the required toolchain is installed and configured, clone the repository and run the following commands from the Belqen project directory:
-
-```bash
-make clean
-make
-make iso
-```
-
-### Build Commands
-
-**1. Clean previous build files**
-
-```bash
-make clean
-```
-
-Removes previous build artifacts so the project can be rebuilt from a clean state.
-
-**2. Build Belqen**
-
-```bash
-make
-```
-
-Compiles and links Belqen-Kernel and the Belqen-OS components.
-
-**3. Create the ISO**
-
-```bash
-make iso
-```
-
-Creates a bootable Belqen-OS ISO from the compiled project.
-
-The resulting ISO can then be used with an emulator, virtual machine, or compatible physical hardware.
-
-> **Note:** The exact cross-compiler target and toolchain configuration depend on the architecture and build configuration used by the current Belqen source tree.
-
-## Prebuilt ISO
-
-You do **not** need to build Belqen yourself if you only want to try the operating system.
-
-A prebuilt ISO is provided with the project's **GitHub Releases**.
-
-Download the latest [`releases`](release) ISO and use it directly with a virtual machine, emulator, or compatible hardware.
-
-This is the recommended option if you simply want to test Belqen-OS without setting up the complete development and cross-compilation environment.
-
-## Development
-
-Belqen is an experimental project and is actively developed over time.
-
-The architecture, APIs, features, and implementation may change without notice.
-
-If you are studying the project, you are encouraged to read the source code and understand how the individual components interact.
-
-## Project Status
-
-**Status:** In Development
-
-Belqen is not intended to be considered a finished or production-ready operating system.
-
-Features may be incomplete, unstable, experimental, or subject to significant changes.
+Belqen is experimental and is not production-ready. Its architecture, interfaces, features, and implementation may change without notice. Features may be incomplete, unstable, or subject to significant changes.
 
 ## Author
 
 **lexyleinchen**
 
-Belqen is independently developed as a custom operating system and kernel project.
+Belqen is independently developed as a custom operating-system and kernel project.
 
 ## AI Documentation Disclosure
 
-Parts of the Belqen project documentation and repository support files were drafted with assistance from generative AI.
+Parts of the project's documentation and repository support files were drafted with assistance from generative AI. This applies only to documentation, wording, structure, repository metadata, templates, and other non-source-code text.
 
-This includes:
+All AI-assisted text was reviewed by the Author, **lexyleinchen**, and edited where necessary.
 
-* `README.md`
-* `LICENSE`
-* `SECURITY.md`
-* `CODE_OF_CONDUCT.md`
-* `CONTRIBUTING.md`
-* GitHub issue templates
-* GitHub pull request templates
-
-Generative AI assistance was used **only for documentation, wording, structure, and related non-source-code text**.
-
-All AI-assisted text was reviewed by the Author, **lexyleinchen**, and was edited, revised, or otherwise adjusted where necessary before being included in the project.
-
-This disclosure applies **only to documentation, repository metadata, templates, and other non-source-code text**.
-
-The Belqen source code itself remains **100% human-written** and was created by the Author, **lexyleinchen**, without the use of generative AI, AI coding assistants, or AI-generated source code.
-
-No AI-generated source code or AI-generated source-code modifications have been added to Belqen.
+The Belqen source code remains **100% human-written**. No AI-generated source code or AI-generated source-code modifications have been added to Belqen.
 
 ## Copyright
 
