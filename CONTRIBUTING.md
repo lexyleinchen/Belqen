@@ -1,114 +1,114 @@
-# Contributing to Belqen
+# Contributing to Belqen-Kernel
 
-Thank you for your interest in contributing to **Belqen**, **Belqen-Kernel**, and **Belqen-OS**.
+Thank you for your interest in contributing to **Belqen-Kernel**.
 
-Belqen is an experimental operating system and kernel project focused on learning, experimentation, and low-level systems development. Contributions, discussions, bug reports, and ideas are welcome as long as they follow the project's rules and license.
+This repository branch contains the kernel portion of Belqen only. Belqen-OS and the default applications are maintained in separate branches. Belqen is an experimental project focused on learning, experimentation, and low-level systems development.
+
+Contributions, discussions, bug reports, and ideas are welcome when they follow the project's guidelines and license.
 
 ## Before Contributing
 
-Before making a contribution, please read:
+Please read:
 
-* [`README.md`](README.md)
-* [`LICENSE`](LICENSE)
-* [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)
-* [`SECURITY.md`](SECURITY.md)
+- [`README.md`](README.md)
+- [`LICENSE`](LICENSE)
+- [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)
+- [`SECURITY.md`](SECURITY.md)
 
-By contributing to Belqen, you agree to follow the **Belqen Custom Non-Commercial License (BCNCL)** and the applicable project guidelines.
+By contributing, you agree to follow the **Belqen Custom Non-Commercial License (BCNCL)** and the applicable project guidelines.
+
+## Branch Structure
+
+Belqen is organized into three branches:
+
+| Branch | Contents |
+| --- | --- |
+| `main` | Belqen-Kernel, Belqen-OS, and the default applications |
+| `kernel` | Belqen-Kernel only |
+| `os` | Belqen-OS and the default applications |
+
+Changes submitted to this branch should concern the kernel or supporting files required to build, test, or document the kernel. Changes specific to Belqen-OS or the default applications belong in the relevant branch.
 
 ## License Requirements
 
-All contributions must comply with the **Belqen Custom Non-Commercial License (BCNCL)**.
+All contributions must comply with the BCNCL. Contributing does not grant additional rights to use, modify, distribute, or process Belqen source code.
 
-The BCNCL applies to contributions and qualifying derivative works. Contributing to this repository does not grant any additional rights to use, modify, distribute, or process Belqen source code.
+Pay particular attention to the license requirements concerning:
 
-Please pay particular attention to the license restrictions concerning:
+- Attribution
+- Non-commercial use
+- Derivative works
+- Redistribution
+- License preservation
+- Artificial intelligence processing
+- AI-generated source code
 
-* Attribution
-* Commercial use
-* Derivative works
-* Redistribution
-* License restrictions
-* Artificial intelligence processing
-* AI-generated source code
-
-If you are unsure whether a proposed contribution complies with the BCNCL, review the [`LICENSE`](LICENSE) before submitting it.
+If you are unsure whether a proposed contribution complies with the BCNCL, read [`LICENSE`](LICENSE) before submitting it.
 
 ## Source Code Contributions
 
-Belqen's source code is developed by me as a human-written project.
+Belqen's source code is intended to remain entirely human-written.
 
-Contributions containing source code must therefore comply with the BCNCL's restrictions regarding artificial intelligence and generated source code.
-
-Do not submit AI-generated source code or modifications to Belqen.
-
-Do not submit source-code changes that were produced through prohibited AI processing of Belqen source code.
-
-If you use development tools, make sure their use does not conflict with the BCNCL.
+Do not submit AI-generated source code, AI-modified code, or source-code changes produced through prohibited AI processing of Belqen source code. Do not use AI coding assistants on the project where doing so would conflict with the BCNCL.
 
 ## What You Can Contribute
 
-Contributions may include:
+Kernel-branch contributions may include:
 
-* Bug fixes
-* Kernel improvements
-* Operating-system improvements
-* Driver improvements
-* Hardware support
-* Documentation
-* Build-system improvements
-* Testing
-* Debugging information
-* Reproduction cases
-* Performance investigations
-* Ideas and technical discussions
+- Kernel bug fixes and improvements
+- Kernel initialization and boot-related improvements
+- Device-driver and hardware support
+- Memory management
+- Interrupt and exception handling
+- Scheduling, processes, and threads
+- System calls and kernel/user-mode interfaces
+- Kernel networking and storage components
+- Build-system improvements for the kernel
+- Kernel testing and debugging information
+- Documentation relevant to the kernel
+- Reproduction cases and technical discussions
 
-Not every contribution will necessarily be accepted. Belqen is a personal and experimental project, and I may choose the direction of the project.
+Changes that belong specifically to Belqen-OS or its default applications should be directed to the appropriate branch instead.
+
+Not every contribution will necessarily be accepted. Belqen is a personal and experimental project, and the Author may choose the project's direction.
 
 ## Reporting Bugs
 
-Before opening an issue, make sure the problem has not already been reported.
+Before opening an issue, check whether the problem has already been reported.
 
-When reporting a bug, provide as much useful information as possible, including:
+When reporting a kernel bug, include as much useful information as possible:
 
-* What happened
-* What you expected to happen
-* Steps to reproduce the problem
-* Relevant hardware or virtual-machine configuration
-* Relevant logs or output
-* The affected component
-* The affected commit or version, if known
+- What happened
+- What you expected to happen
+- Steps to reproduce the problem
+- Relevant hardware or virtual-machine configuration
+- Relevant logs or output
+- The affected kernel component
+- The affected commit or version, if known
 
-Please do not publicly disclose security vulnerabilities.
-
-For security vulnerabilities, follow the process described in [`SECURITY.md`](SECURITY.md).
+Do not publicly disclose security vulnerabilities. Follow [`SECURITY.md`](SECURITY.md) for private reporting.
 
 ## Pull Requests
 
 Before opening a pull request:
 
-1. Make sure your changes are relevant to Belqen.
-2. Make sure your changes comply with the BCNCL.
-3. Test your changes where reasonably possible.
+1. Make sure the changes are relevant to the kernel branch.
+2. Make sure the changes comply with the BCNCL.
+3. Test the changes where reasonably possible.
 4. Keep the changes focused.
-5. Provide a clear description of what you changed and why.
+5. Explain what changed and why.
 6. Include relevant testing information.
-7. Make sure you have the right to submit the contributed work.
+7. Make sure you have the right to submit the contribution.
 
-Pull requests may be reviewed, modified, rejected, or closed at my discretion.
+Pull requests may be reviewed, modified, rejected, or closed at the Author's discretion.
 
 ## Documentation Contributions
 
-Documentation contributions are welcome.
-
-Documentation should be accurate, clear, and consistent with the existing project documentation.
-
-Documentation must also comply with the BCNCL where applicable.
+Documentation contributions are welcome. Documentation should be accurate, clear, and consistent with the kernel branch. Documentation contributions must also comply with the BCNCL where applicable.
 
 ## Security Contributions
 
-If you discover a potential security vulnerability, please do not create a public issue containing sensitive vulnerability information.
-
-Follow the private reporting process described in [`SECURITY.md`](SECURITY.md).
+Do not create a public issue containing sensitive vulnerability information. Follow the private reporting process in [`SECURITY.md`](SECURITY.md).
 
 Security research should only be performed on systems, hardware, networks, or services that you own or have explicit permission to test.
 
@@ -116,34 +116,34 @@ Security research should only be performed on systems, hardware, networks, or se
 
 By submitting a contribution, you confirm that:
 
-* You have the right to submit the contribution.
-* Your contribution does not knowingly violate another person's rights.
-* Your contribution complies with the BCNCL.
-* You understand that submitted contributions may become part of Belqen and its qualifying derivative works.
+- You have the right to submit it.
+- It does not knowingly violate another person's rights.
+- It complies with the BCNCL.
+- You understand that accepted contributions may become part of Belqen and its qualifying derivative works.
 
-Submitting a contribution does not guarantee that it will be accepted or merged.
+Submitting a contribution does not guarantee acceptance or merging.
 
 ## Code Review
 
 Contributions may be reviewed for:
 
-* Correctness
-* Stability
-* Security
-* Compatibility
-* Maintainability
-* Project consistency
-* Compliance with the BCNCL
+- Correctness
+- Stability
+- Security
+- Compatibility
+- Maintainability
+- Consistency with the kernel branch
+- Compliance with the BCNCL
 
-I may request changes before a contribution can be accepted.
+The Author may request changes before accepting a contribution.
 
 ## Questions
 
-If you are unsure about contributing something, please start a Discussion before submitting a pull request.
+If you are unsure whether a change belongs in this branch, start a Discussion before submitting a pull request.
 
-For security-related questions or vulnerabilities, use the process described in [`SECURITY.md`](SECURITY.md).
+For security-related questions or vulnerabilities, follow [`SECURITY.md`](SECURITY.md).
 
-Thank you for taking the time to contribute to Belqen.
+Thank you for taking the time to contribute to Belqen-Kernel.
 
 ---
 

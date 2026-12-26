@@ -1,158 +1,132 @@
 # Security Policy
 
-## Belqen
+## Belqen-Kernel
 
-Thanks for helping me keep **Belqen**, **Belqen-Kernel**, and **Belqen-OS** secure.
+Thank you for helping keep **Belqen-Kernel** secure.
 
-Belqen is an experimental operating system and kernel project that I am building for learning, experimentation, and low-level systems development. It is still in development and is **not production-ready**, so security issues may exist.
+This repository branch contains the kernel portion of Belqen only. It does not contain Belqen-OS or the default applications. Belqen-Kernel is an experimental project for learning, experimentation, and low-level systems development. It is in development and is **not production-ready**, so security issues may exist.
 
 ## Reporting a Vulnerability
 
-If you find a potential security vulnerability in Belqen, please report it privately before making it public.
+Please report potential security vulnerabilities privately before making them public.
 
 ### Preferred method
 
-The preferred way to report a security vulnerability is through **GitHub's Private Vulnerability Reporting** feature.
-
-This allows you to privately report potential vulnerabilities directly to the repository maintainers without publicly exposing the issue.
-
-Please use the **"Report a vulnerability"** option in the repository's **Security** tab.
+Use GitHub's **Private Vulnerability Reporting** feature, available through the repository's **Security** tab and the **Report a vulnerability** option.
 
 ### Alternative method
 
-If you cannot use GitHub's private vulnerability reporting, you can contact me directly by email:
+If private vulnerability reporting is unavailable, contact the Author by email:
 
 **[lexyfischer@web.de](mailto:lexyfischer@web.de)**
 
-If you are not sure whether something is a security issue, please report it anyway.
+If you are unsure whether an issue is security-related, report it anyway.
 
 ## What to Report
 
-Security issues can include things such as:
+Reports may concern kernel components such as:
 
-* Kernel privilege escalation
-* User-mode to kernel-mode security issues
-* Memory corruption
-* Buffer overflows
-* Out-of-bounds memory access
-* Use-after-free vulnerabilities
-* Memory-management issues with security implications
-* Process or thread isolation problems
-* System-call vulnerabilities
-* Interrupt or exception-handling vulnerabilities
-* Device-driver vulnerabilities
-* PCI or USB security issues
-* Storage-related vulnerabilities
-* Networking vulnerabilities
-* Packet or protocol parsing problems
-* Boot or initialization vulnerabilities
-* Information disclosure
-* Denial-of-service issues affecting system security
-* Bugs that allow unintended code execution or privilege escalation
+- Kernel privilege and protection boundaries
+- Memory corruption and memory-management flaws
+- Buffer overflows and out-of-bounds memory access
+- Use-after-free vulnerabilities
+- Process or thread isolation
+- System-call handling
+- Interrupt and exception handling
+- Device-driver vulnerabilities
+- PCI, USB, PS/2, or storage-related security issues
+- Networking and packet/protocol parsing
+- Boot and kernel initialization
+- Information disclosure
+- Denial-of-service issues affecting kernel security
+- Bugs that could permit unintended code execution or privilege escalation
+
+This policy is scoped to the contents of the `kernel` branch. Issues in Belqen-OS or its default applications should be reported through the appropriate repository or branch process.
 
 ## What to Include
 
-When reporting a vulnerability, please include as much information as possible, such as:
+Where possible, include:
 
-* What the vulnerability is
-* Which component is affected
-* The affected version or commit, if known
-* Steps to reproduce it
-* A minimal proof of concept, if appropriate
-* What you expected to happen
-* What actually happened
-* The possible security impact
-* Relevant logs or debugging information
-* Any workarounds you know about
+- A description of the vulnerability
+- The affected kernel component
+- The affected version or commit
+- Steps to reproduce the issue
+- A minimal proof of concept, if appropriate
+- Expected and actual behavior
+- Possible security impact
+- Relevant logs or debugging information
+- Known workarounds
 
-Please do not include unnecessary personal or sensitive information.
+Do not include unnecessary personal or sensitive information.
 
 ## Responsible Disclosure
 
-Please give me reasonable time to investigate and address a security vulnerability before publicly disclosing it.
+Please allow reasonable time for investigation and remediation before publicly disclosing a vulnerability.
 
-Once I have investigated the issue and, where appropriate, fixed it, I may publicly document the vulnerability and its resolution.
-
-The timing of a public disclosure may depend on the severity of the issue, whether a fix is available, and how difficult the fix is to develop and test.
+After investigation and, where appropriate, a fix, the issue and its resolution may be publicly documented. Disclosure timing may depend on severity, fix availability, and remediation complexity.
 
 ## Security Updates
 
-Security fixes may be released through the normal Belqen development and release channels.
-
-Since Belqen is still actively being developed, fixing a security issue may require changes to the kernel, drivers, system interfaces, or other parts of the project.
-
-I recommend keeping Belqen up to date when security fixes are released.
+Security fixes may be released through the normal Belqen development and release channels. A fix may require changes to kernel code, drivers, system interfaces, or other kernel-level components.
 
 ## Supported Versions
 
-Belqen is currently under active development and does not currently have a long-term-support release policy.
+Belqen-Kernel is under active development and has no long-term-support release policy.
 
-| Version                     | Security Support          |
-| --------------------------- | ------------------------- |
+| Version | Security Support |
+| --- | --- |
 | Current development version | Supported where practical |
-| Older development versions  | No guaranteed support     |
-| Modified forks              | Not officially supported  |
+| Older development versions | No guaranteed support |
+| Modified forks | Not officially supported |
 
-Forks and derivative works are responsible for handling security issues in their own versions while still following the terms of the **Belqen Custom Non-Commercial License (BCNCL)**.
+Forks and derivative works are responsible for handling security issues in their own versions while complying with the **Belqen Custom Non-Commercial License (BCNCL)**.
 
 ## Security Research
 
-Security research, vulnerability discovery, debugging, and experimentation are welcome as part of Belqen's educational and experimental purpose.
+Security research, vulnerability discovery, debugging, and experimentation are welcome when conducted responsibly.
 
-However, please only test systems, hardware, networks, or services that you own or have explicit permission to test.
+Only test systems, hardware, networks, or services that you own or have explicit permission to test. Recommended isolated environments include:
 
-When testing Belqen, I recommend using isolated environments such as:
+- Virtual machines
+- Emulators
+- Dedicated test hardware
+- Isolated networks
+- Disposable development environments
 
-* Virtual machines
-* Emulators
-* Dedicated test hardware
-* Isolated networks
-* Disposable development environments
-
-Belqen contains low-level code that can interact directly with hardware, memory, storage, networking, and other system resources, so testing should be done in an environment where unexpected failures can be safely contained.
+Kernel code can interact directly with hardware, memory, storage, and networking. Use an environment in which unexpected failures can be safely contained.
 
 ## AI and Security Reports
 
-Belqen is subject to the **Artificial Intelligence Prohibition** contained in the BCNCL.
+The BCNCL contains an **Artificial Intelligence Prohibition**. It prohibits providing Belqen source code or qualifying derivative-work source code to AI systems for analysis, debugging, explanation, modification, code review, or other AI processing.
 
-The license prohibits providing Belqen source code or qualifying derivative-work source code to artificial intelligence systems for purposes such as analysis, debugging, explanation, modification, code review, or other AI processing.
-
-Security researchers and contributors must make sure that their handling of Belqen source code follows the BCNCL.
-
-This security policy does not modify or override the BCNCL.
+Security researchers and contributors must ensure that their handling of Belqen source code complies with the BCNCL. This policy does not modify or override the license.
 
 ## Scope
 
-This security policy covers Belqen, including:
+This policy covers kernel-related material in this branch, including:
 
-* Belqen-Kernel
-* Belqen-OS
-* Kernel components
-* Device drivers
-* System calls
-* Process and thread management
-* Memory management
-* Interrupt and exception handling
-* Networking
-* Storage and device subsystems
-* Build and boot components
-* Other source code included in the project
+- Belqen-Kernel source code
+- Kernel initialization and boot components
+- Kernel-level device drivers
+- System calls and user-mode boundary code implemented in the kernel
+- Process and thread management
+- Memory management
+- Interrupt and exception handling
+- Kernel networking
+- Kernel storage and device subsystems
+- Kernel build and test components
 
-Third-party software, hardware, dependencies, and external services are not directly maintained by me unless explicitly stated otherwise.
+Belqen-OS and the default applications are maintained separately from this kernel-only branch and are outside this branch's direct scope. Third-party software, hardware, dependencies, and external services are not directly maintained by the Author unless explicitly stated otherwise.
 
 ## License
 
-Belqen is distributed under the **Belqen Custom Non-Commercial License (BCNCL) v1.0**.
+Belqen-Kernel is distributed under the **Belqen Custom Non-Commercial License (BCNCL) v1.0**.
 
-Security research, vulnerability reports, contributions, and derivative works must comply with the applicable license terms.
-
-See [`LICENSE`](LICENSE) for the complete license.
+Security research, vulnerability reports, contributions, and derivative works must comply with the applicable license terms. See [`LICENSE`](LICENSE) for the complete license.
 
 ## Acknowledgements
 
-I may publicly acknowledge security researchers who responsibly report vulnerabilities.
-
-If you would prefer to remain anonymous, please let me know when reporting the vulnerability.
+The Author may publicly acknowledge security researchers who responsibly report vulnerabilities. If you prefer to remain anonymous, please say so when submitting the report.
 
 ---
 
